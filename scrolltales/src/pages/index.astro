@@ -1,0 +1,263 @@
+---
+// Astro Component for ScrollTales
+---
+
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="generator" content={Astro.generator} />
+  <title>ScrollTales - Pipo el Pingüino</title>
+
+  <style>
+    /* Estilos globales y reset */
+    :root {
+      --color-ice: #e0f7fa;
+      --color-ocean: #0288d1;
+      --color-dark: #263238;
+      --color-white: #ffffff;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background-color: var(--color-ice);
+      color: var(--color-dark);
+      overflow-x: hidden;
+    }
+
+    .scene {
+      position: relative;
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Escena 1 */
+    #scene-1 {
+      background: linear-gradient(to bottom, #b3e5fc, var(--color-white));
+    }
+
+    .penguin {
+      width: 150px;
+      height: 150px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .iceberg {
+      width: 300px;
+      height: 100px;
+      background-color: var(--color-white);
+      border-radius: 50% 50% 0 0;
+      position: absolute;
+      bottom: 20%;
+      box-shadow: inset 0 -20px 30px rgba(0,0,0,0.1);
+      z-index: 1;
+    }
+
+    /* Escena 2 */
+    #scene-2 {
+      background: var(--color-ocean);
+      color: var(--color-white);
+    }
+
+    .draggable-platform {
+      width: 200px;
+      height: 40px;
+      background-color: var(--color-white);
+      border-radius: 20px;
+      position: absolute;
+      left: 10%;
+      top: 50%;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    }
+
+    .instruction {
+      font-size: 1.5rem;
+      margin-bottom: 20vh;
+      opacity: 0.8;
+      text-align: center;
+    }
+
+    /* Escena 3 */
+    #scene-3 {
+      background: linear-gradient(to bottom, var(--color-ocean), #01579b);
+    }
+
+    .jumping-penguin {
+      width: 100px;
+      height: 100px;
+      position: absolute;
+      bottom: -100px; /* starts hidden */
+    }
+
+    /* Escena 4 */
+    #scene-4 {
+      background-color: var(--color-dark);
+      color: var(--color-white);
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .reflection-text {
+      max-width: 600px;
+      font-size: 2rem;
+      line-height: 1.5;
+      opacity: 0;
+      transform: translateY(50px);
+    }
+  </style>
+</head>
+<body>
+
+  <main id="scrolltales-container">
+    <!-- Escena 1: Intro -->
+    <section id="scene-1" class="scene">
+      <h1 style="margin-top: -10vh;">ScrollTales</h1>
+      <p style="margin-bottom: 10vh;">La historia de Pipo el pingüino</p>
+      <div class="penguin" id="pipo-idle">
+        <!-- SVG Pingüino -->
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="50" cy="50" rx="35" ry="45" fill="#263238" />
+          <ellipse cx="50" cy="55" rx="25" ry="35" fill="#ffffff" />
+          <circle cx="40" cy="35" r="4" fill="#ffffff" />
+          <circle cx="60" cy="35" r="4" fill="#ffffff" />
+          <circle cx="40" cy="35" r="2" fill="#000000" />
+          <circle cx="60" cy="35" r="2" fill="#000000" />
+          <path d="M 45 45 L 55 45 L 50 55 Z" fill="#ffb300" />
+          <!-- Alas -->
+          <ellipse cx="15" cy="55" rx="10" ry="25" fill="#263238" transform="rotate(-20 15 55)" />
+          <ellipse cx="85" cy="55" rx="10" ry="25" fill="#263238" transform="rotate(20 85 55)" />
+          <!-- Patas -->
+          <ellipse cx="35" cy="95" rx="12" ry="6" fill="#ffb300" />
+          <ellipse cx="65" cy="95" rx="12" ry="6" fill="#ffb300" />
+        </svg>
+      </div>
+      <div class="iceberg"></div>
+    </section>
+
+    <!-- Escena 2: Interactividad -->
+    <section id="scene-2" class="scene">
+      <div class="instruction">¡Sigue bajando para mover la plataforma de hielo!</div>
+      <div class="draggable-platform" id="ice-platform"></div>
+    </section>
+
+    <!-- Escena 3: El Salto Invertido -->
+    <section id="scene-3" class="scene">
+      <h2 style="color: white; margin-top: -30vh;">¡El Gran Salto!</h2>
+      <div class="jumping-penguin" id="pipo-jump">
+        <!-- SVG Pingüino -->
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="50" cy="50" rx="35" ry="45" fill="#263238" />
+          <ellipse cx="50" cy="55" rx="25" ry="35" fill="#ffffff" />
+          <circle cx="40" cy="35" r="4" fill="#ffffff" />
+          <circle cx="60" cy="35" r="4" fill="#ffffff" />
+          <circle cx="40" cy="35" r="2" fill="#000000" />
+          <circle cx="60" cy="35" r="2" fill="#000000" />
+          <path d="M 45 45 L 55 45 L 50 55 Z" fill="#ffb300" />
+          <!-- Alas levantadas -->
+          <ellipse cx="10" cy="40" rx="10" ry="25" fill="#263238" transform="rotate(-60 10 40)" />
+          <ellipse cx="90" cy="40" rx="10" ry="25" fill="#263238" transform="rotate(60 90 40)" />
+          <!-- Patas -->
+          <ellipse cx="35" cy="95" rx="12" ry="6" fill="#ffb300" />
+          <ellipse cx="65" cy="95" rx="12" ry="6" fill="#ffb300" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- Escena 4: Reflexión -->
+    <section id="scene-4" class="scene">
+      <div class="reflection-text" id="final-text">
+        Y así, Pipo descubrió que a veces el mejor camino es simplemente dejarse llevar por la corriente.
+        <br/><br/>
+        <span style="font-size: 1rem; color: #90a4ae;">Fin.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- GSAP Scripts -->
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- Physics2DPlugin requires Club GreenSock membership, but we can use the trial version on CodePen/localhost or simulate it. We will use the Trial script for this demo -->
+  <script is:inline src="https://assets.codepen.io/16327/Physics2DPlugin3.min.js"></script>
+
+  <script is:inline>
+    // Inicializar GSAP
+    gsap.registerPlugin(ScrollTrigger, Physics2DPlugin);
+
+    // Creamos un contexto de GSAP para manejar el ciclo de vida y limpieza de animaciones
+    const ctx = gsap.context(() => {
+
+      // --- Escena 1: Intro (Micro-movimiento) ---
+      gsap.to("#pipo-idle", {
+        y: -15,
+        rotation: 2,
+        duration: 1.5,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1
+      });
+
+      // --- Escena 2: Interactividad (Scroll scrub) ---
+      gsap.fromTo("#ice-platform",
+        { x: "-20vw" },
+        {
+          x: "80vw",
+          ease: "none",
+          scrollTrigger: {
+            trigger: "#scene-2",
+            start: "top center",
+            end: "bottom center",
+            scrub: true, // Sincroniza la posición con el progreso del scroll
+          }
+        }
+      );
+
+      // --- Escena 3: El Salto Invertido (Physics2DPlugin) ---
+      const jumpTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: "#scene-3",
+          start: "top 60%", // Dispara cuando el top de la sección llega al 60% del viewport
+          toggleActions: "play none none reverse"
+        }
+      });
+
+      jumpTl.to("#pipo-jump", {
+        duration: 2,
+        physics2D: {
+          velocity: 600,
+          angle: 270, // Hacia arriba
+          gravity: 800
+        }
+      });
+
+      // --- Escena 4: Reflexión (Fade-in y slide-up) ---
+      gsap.to("#final-text", {
+        opacity: 1,
+        y: 0,
+        duration: 1.5,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#scene-4",
+          start: "top 70%",
+          toggleActions: "play none none reverse"
+        }
+      });
+
+    }, "#scrolltales-container"); // Scope del contexto
+
+    // Cleanup de contexto (importante en frameworks modernos para evitar fugas de memoria)
+    // Para Astro SSG sin view transitions, la recarga de página lo limpia, pero es buena práctica:
+    document.addEventListener("astro:before-swap", () => {
+      ctx.revert();
+    });
+  </script>
+</body>
+</html>
