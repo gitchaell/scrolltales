@@ -53,17 +53,14 @@
       overflow: hidden;
     }
 
-    .scene-bg {
-      position: absolute;
+    #webgl-canvas {
+      position: fixed;
       top: 0;
       left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      width: 100vw;
+      height: 100vh;
       z-index: 0;
-      opacity: 0.75;
-      transform: scale(1.1); /* To allow for parallax movement */
-      transition: opacity 0.5s ease;
+      pointer-events: none;
     }
 
     .content {
@@ -148,11 +145,13 @@
 </head>
 <body>
 
+  <!-- WebGL Canvas for 3D Background -->
+  <canvas id="webgl-canvas"></canvas>
+
   <main id="scrolltales-container">
 
     <!-- Escena 1: Intro -->
     <section id="scene-1" class="scene">
-      <img src="/images/scene1.png" alt="Scene 1 Background" class="scene-bg" id="bg-1" />
       <div class="content" id="pipo-idle">
         <h1>ScrollTales</h1>
         <p>La travesía glacial de Pipo</p>
@@ -161,7 +160,6 @@
 
     <!-- Escena 2: Interactividad -->
     <section id="scene-2" class="scene">
-      <img src="/images/scene2.png" alt="Scene 2 Background" class="scene-bg" id="bg-2" />
       <div class="content">
         <h2>El viaje comienza</h2>
         <p>Haz scroll para descubrir cómo el entorno cobra vida.</p>
@@ -171,7 +169,6 @@
 
     <!-- Escena 3: El Salto Invertido -->
     <section id="scene-3" class="scene">
-      <img src="/images/scene3.png" alt="Scene 3 Background" class="scene-bg" id="bg-3" />
       <div class="content">
         <h2>¡El Gran Salto!</h2>
       </div>
@@ -183,7 +180,6 @@
 
     <!-- Escena 4: Reflexión -->
     <section id="scene-4" class="scene">
-      <img src="/images/scene4.png" alt="Scene 4 Background" class="scene-bg" id="bg-4" />
       <div class="content reflection-text" id="scene-4-text">
         Pipo comprendió que a veces...
       </div>
@@ -191,7 +187,6 @@
 
     <!-- Escena 5: La revelación (Nueva) -->
     <section id="scene-5" class="scene">
-      <img src="/images/scene5.jpeg" alt="Scene 5 Background" class="scene-bg" id="bg-5" />
       <div class="content scene-5-text" id="scene-5-text">
         ...la verdadera magia ocurre al dejarse llevar.
       </div>
@@ -199,7 +194,6 @@
 
     <!-- Escena 6: Final (Nueva) -->
     <section id="scene-6" class="scene">
-      <img src="/images/scene6.png" alt="Scene 6 Background" class="scene-bg" id="bg-6" />
       <div class="content" id="scene-6-content">
         <div class="fin">Fin</div>
         <p style="margin-top: 1rem;">Un cuento interactivo con Astro & GSAP</p>
@@ -213,23 +207,140 @@
   <!-- Physics2DPlugin (Trial) -->
   <script is:inline src="https://assets.codepen.io/16327/Physics2DPlugin3.min.js"></script>
 
-  <script is:inline>
+  <script>
+    import * as THREE from 'three';
+    import { gsap } from 'gsap';
+    import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+    // WebGL and 3D Setup
+    const canvas = document.querySelector('#webgl-canvas') as HTMLCanvasElement;
+    const scene = new THREE.Scene();
+
+    // Add Fog for depth fading
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    // Start camera a bit back
+    camera.position.z = 5;
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // Images corresponding to the 6 scenes
+    const images = [
+      '/images/scene1.png',
+      '/images/scene2.png',
+      '/images/scene3.png',
+      '/images/scene4.png',
+      '/images/scene5.jpeg',
+      '/images/scene6.png'
+    ];
+
+    const textureLoader = new THREE.TextureLoader();
+    const planes: THREE.Mesh[] = [];
+    const Z_SPACING = 15; // Distance between each plane
+
+    images.forEach((src, index) => {
+      textureLoader.load(src, (texture: THREE.Texture) => {
+        // Compute aspect ratio
+        const img = texture.image as HTMLImageElement;
+        const aspect = img.width / img.height;
+        const height = 12; // Base height in 3D units
+        const width = height * aspect;
+
+        const geometry = new THREE.PlaneGeometry(width, height);
+        // Slightly transparent so we can see particles/fog through layers
+        const material = new THREE.MeshBasicMaterial({
+          map: texture,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide
+        });
+        const plane = new THREE.Mesh(geometry, material);
+
+        // Position them along the negative Z-axis
+        plane.position.z = -index * Z_SPACING;
+
+        // Add a slight parallax/scatter effect
+        plane.position.x = (index % 2 === 0 ? 1 : -1) * 0.5;
+        plane.position.y = (Math.random() - 0.5) * 1;
+
+        scene.add(plane);
+        planes.push(plane);
+      });
+    });
+
+    // Add Snow / Particles for a premium feel
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 1500;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    for (let i = 0; i < particlesCount * 3; i++) {
+      // Spread particles across the entire Z space and randomly X/Y
+      if (i % 3 === 2) {
+        // Z axis
+        posArray[i] = (Math.random() - 0.5) * (images.length * Z_SPACING + 20) - (images.length * Z_SPACING / 2);
+      } else {
+        // X and Y
+        posArray[i] = (Math.random() - 0.5) * 30;
+      }
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({
+      size: 0.05,
+      color: 0x38bdf8, // theme accent color
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending
+    });
+    const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particlesMesh);
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Render loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsedTime = clock.getElapsedTime();
+
+      // Slowly rotate particles
+      particlesMesh.rotation.y = elapsedTime * 0.05;
+
+      // Slight floating motion for planes
+      planes.forEach((plane, i) => {
+        plane.position.y += Math.sin(elapsedTime + i) * 0.002;
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- GSAP Scrollytelling & Existing Interactions ---
+    // Make sure we use the global physics plugin that was loaded via inline script
+    const Physics2DPlugin = (window as any).Physics2DPlugin;
     gsap.registerPlugin(ScrollTrigger, Physics2DPlugin);
 
     const ctx = gsap.context(() => {
 
-      // --- 1. Parallax for all background images ---
-      gsap.utils.toArray('.scene-bg').forEach((bg, i) => {
-        gsap.to(bg, {
-          yPercent: 25,
-          ease: "none",
-          scrollTrigger: {
-            trigger: bg.parentElement,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true
-          }
-        });
+      // 1. Move camera through the 3D scene (replacing background parallax)
+      const maxScrollDistance = (images.length - 1) * Z_SPACING;
+      gsap.to(camera.position, {
+        z: -maxScrollDistance + 2, // Move up to slightly before the last plane
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#scrolltales-container",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1.5
+        }
       });
 
       // --- 2. Escena 1: Intro (Micro-movimiento Idle) ---
