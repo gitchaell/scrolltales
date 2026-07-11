@@ -1,0 +1,374 @@
+---
+// Astro Component for ScrollTales - Premium WebGL Version
+---
+
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width" />
+  <meta name="generator" content={Astro.generator} />
+  <title>ScrollTales - Pipo el Pingüino</title>
+
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:ital,wght@0,600;1,600&display=swap");
+
+    :root {
+      --color-dark: #0f172a;
+      --color-white: #f8fafc;
+      --color-accent: #38bdf8;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: #000;
+      color: var(--color-white);
+      overflow-x: hidden;
+    }
+
+    /* WebGL Canvas */
+    #webgl-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    p {
+      font-weight: 300;
+      line-height: 1.6;
+    }
+
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .content {
+      position: relative;
+      text-align: center;
+      max-width: 800px;
+      padding: 3rem;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Scene Specifics */
+    #scene-1 .content {
+      background: transparent;
+      backdrop-filter: none;
+      box-shadow: none;
+      border: none;
+    }
+    #scene-1 h1 {
+      font-size: 6rem;
+      text-shadow: 0 10px 40px rgba(0,0,0,0.8);
+      letter-spacing: -2px;
+    }
+    #scene-1 p {
+      font-size: 1.5rem;
+      text-shadow: 0 5px 20px rgba(0,0,0,0.8);
+    }
+
+    .reflection-text {
+      font-size: 2.5rem;
+      opacity: 0;
+      transform: translateY(50px);
+    }
+
+    .scene-5-text {
+      font-size: 2.2rem;
+    }
+
+    .fin {
+      font-size: 5rem;
+      letter-spacing: 15px;
+      text-transform: uppercase;
+      opacity: 0.9;
+      background: -webkit-linear-gradient(#fff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background WebGL Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <main id="scrolltales-container">
+    <!-- Escena 1: Intro -->
+    <section id="scene-1" class="scene">
+      <div class="content" id="pipo-idle">
+        <h1>ScrollTales</h1>
+        <p>La travesía glacial en 3D</p>
+      </div>
+    </section>
+
+    <!-- Escena 2: Interactividad -->
+    <section id="scene-2" class="scene">
+      <div class="content">
+        <h2>El viaje comienza</h2>
+        <p>Haz scroll para navegar por el entorno tridimensional.</p>
+      </div>
+    </section>
+
+    <!-- Escena 3: El Salto Invertido -->
+    <section id="scene-3" class="scene">
+      <div class="content">
+        <h2>Adentrándose en el hielo</h2>
+        <p>Los témpanos flotan a tu alrededor.</p>
+      </div>
+    </section>
+
+    <!-- Escena 4: Reflexión -->
+    <section id="scene-4" class="scene">
+      <div class="content reflection-text" id="scene-4-text">
+        El viaje revela nuevas perspectivas...
+      </div>
+    </section>
+
+    <!-- Escena 5: La revelación -->
+    <section id="scene-5" class="scene">
+      <div class="content scene-5-text" id="scene-5-text">
+        ...la verdadera magia ocurre al dejarse llevar.
+      </div>
+    </section>
+
+    <!-- Escena 6: Final -->
+    <section id="scene-6" class="scene">
+      <div class="content" id="scene-6-content">
+        <div class="fin">Fin</div>
+        <p style="margin-top: 1rem;">Un cuento interactivo con WebGL, Three.js y GSAP</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- External Libraries -->
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- Three.js -->
+  <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script is:inline>
+    // ----------------------------------------------------
+    // THREE.JS SETUP
+    // ----------------------------------------------------
+    const canvas = document.querySelector('#webgl-canvas');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050e1f, 0.02);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    // Initial camera position
+    camera.position.set(0, 0, 5);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x050e1f, 1); // Dark bluish background
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0x38bdf8, 2, 50);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    const pointLight2 = new THREE.PointLight(0xe0f2fe, 1.5, 50);
+    pointLight2.position.set(-5, -5, -5);
+    scene.add(pointLight2);
+
+    // Objects: Icy Icosahedrons (representing floating ice)
+    const objects = [];
+    const geometry = new THREE.IcosahedronGeometry(1, 0);
+    const material = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      metalness: 0.1,
+      roughness: 0.2,
+      transmission: 0.9, // glass-like
+      thickness: 0.5,
+      transparent: true,
+      opacity: 0.8,
+    });
+
+    for(let i=0; i<30; i++) {
+      const mesh = new THREE.Mesh(geometry, material);
+
+      // Random positions spread out along the Z axis (so we scroll "through" them)
+      mesh.position.x = (Math.random() - 0.5) * 20;
+      mesh.position.y = (Math.random() - 0.5) * 20;
+      mesh.position.z = (Math.random() - 0.5) * 50 - 10;
+
+      // Random rotations
+      mesh.rotation.x = Math.random() * Math.PI;
+      mesh.rotation.y = Math.random() * Math.PI;
+
+      // Random scale
+      const scale = Math.random() * 1.5 + 0.5;
+      mesh.scale.set(scale, scale, scale);
+
+      scene.add(mesh);
+      objects.push({ mesh, speedX: Math.random()*0.005, speedY: Math.random()*0.005 });
+    }
+
+    // Snow Particles
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 1000;
+    const posArray = new Float32Array(particlesCount * 3);
+    for(let i = 0; i < particlesCount * 3; i++) {
+      posArray[i] = (Math.random() - 0.5) * 60;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({
+      size: 0.05,
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending
+    });
+    const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particlesMesh);
+
+    // Render loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsedTime = clock.getElapsedTime();
+
+      // Slowly rotate objects for ambient motion
+      objects.forEach((obj) => {
+        obj.mesh.rotation.x += obj.speedX;
+        obj.mesh.rotation.y += obj.speedY;
+      });
+
+      // Slowly move snow
+      particlesMesh.rotation.y = elapsedTime * 0.05;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Handle Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ----------------------------------------------------
+    // GSAP ANIMATIONS & SCROLL TRIGGER
+    // ----------------------------------------------------
+    gsap.registerPlugin(ScrollTrigger);
+
+    const ctx = gsap.context(() => {
+      // Tie Three.js camera to scroll
+      // As we scroll down through the scenes, move the camera forward in Z and slightly rotate
+      gsap.to(camera.position, {
+        z: -35,
+        x: 2,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#scrolltales-container",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1
+        }
+      });
+
+      gsap.to(camera.rotation, {
+        z: Math.PI / 4,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#scrolltales-container",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 1
+        }
+      });
+
+      // UI Animations
+      gsap.to("#pipo-idle", {
+        y: -15,
+        rotation: 1,
+        duration: 2.5,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1
+      });
+
+      gsap.to("#scene-4-text", {
+        opacity: 1,
+        y: 0,
+        duration: 1.5,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "#scene-4",
+          start: "top 60%",
+          toggleActions: "play reverse play reverse"
+        }
+      });
+
+      gsap.fromTo("#scene-5-text",
+        { scale: 0.8, opacity: 0, y: 30 },
+        {
+          scale: 1,
+          opacity: 1,
+          y: 0,
+          duration: 1.5,
+          ease: "back.out(1.7)",
+          scrollTrigger: {
+            trigger: "#scene-5",
+            start: "top 55%",
+            toggleActions: "play reverse play reverse"
+          }
+        }
+      );
+
+      gsap.fromTo("#scene-6-content",
+        { y: 80, opacity: 0, filter: "blur(10px)" },
+        {
+          y: 0,
+          opacity: 1,
+          filter: "blur(0px)",
+          duration: 2,
+          ease: "power4.out",
+          scrollTrigger: {
+            trigger: "#scene-6",
+            start: "top 65%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+
+    }, "#scrolltales-container");
+
+    // Memory cleanup
+    document.addEventListener("astro:before-swap", () => {
+      ctx.revert();
+      renderer.dispose();
+    });
+  </script>
+</body>
+</html>
